@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2563eb" />
+  <title>ADP LIMBONG — Pembukuan Penjualan</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="login-screen" class="login-wrap">
+    <form id="login-form" class="login-card">
+      <div class="brand-mark">AT</div>
+      <p class="eyebrow">SISTEM PEMBUKUAN TOKO</p>
+      <h1>Admin Toko</h1>
+      <p class="muted">Masuk untuk mengelola penjualan, stok, dan laporan.</p>
+      <label>Email admin<input id="login-email" type="email" autocomplete="username" required placeholder="admin@email.com" /></label>
+      <label>Password<input id="login-password" type="password" autocomplete="current-password" required placeholder="Masukkan password" /></label>
+      <button class="btn primary full" type="submit">Masuk</button>
+      <p id="login-error" class="form-error"></p>
+      <p class="tiny muted">Akun admin dibuat satu kali melalui Supabase Auth.</p>
+    </form>
+  </div>
+
+  <div id="app" class="app-shell hidden">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><div class="brand-mark small">AT</div><div><strong>Admin Toko</strong><span>Pembukuan digital</span></div></div>
+      <nav id="navigation">
+        <button class="nav-item active" data-page="dashboard"><span>▦</span> Dashboard</button>
+        <p class="nav-caption">PEMBUKUAN</p>
+        <button class="nav-item" data-page="warung"><span>▤</span> Warung</button>
+        <button class="nav-item" data-page="delivery"><span>⇢</span> Delivery</button>
+        <button class="nav-item" data-page="requests"><span>☷</span> Permintaan</button>
+        <p class="nav-caption">PENGELOLAAN</p>
+        <button class="nav-item" data-page="products"><span>▣</span> Produk & Stok</button>
+        <button class="nav-item" data-page="customers"><span>♙</span> Pelanggan</button>
+        <button class="nav-item" data-page="purchases"><span>＋</span> Pembelian Stok</button>
+        <button class="nav-item" data-page="debts"><span>◷</span> Utang</button>
+        <button class="nav-item" data-page="expenses"><span>−</span> Pengeluaran</button>
+        <p class="nav-caption">LAPORAN</p>
+        <button class="nav-item" data-page="reports"><span>▥</span> Rekap & Laporan</button>
+        <button class="nav-item" data-page="backup"><span>⇩</span> Backup Data</button>
+      </nav>
+      <div class="sidebar-bottom"><div class="admin-chip"><div class="avatar">A</div><div class="admin-meta"><strong>Admin</strong><span id="admin-email"></span></div></div><button id="logout-btn" class="btn subtle full">Keluar</button></div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar"><button id="menu-toggle" class="icon-btn mobile-only" aria-label="Buka menu">☰</button><div><p class="eyebrow" id="page-eyebrow">RINGKASAN TOKO</p><h1 id="page-title">Dashboard</h1></div><div class="topbar-right"><span class="online-dot"></span><span class="muted small-text">Database online</span><span id="today-label" class="date-label"></span></div></header>
+      <div id="notice" class="notice hidden"></div>
+      <section id="page-dashboard" class="page active"></section>
+      <section id="page-warung" class="page"></section>
+      <section id="page-delivery" class="page"></section>
+      <section id="page-requests" class="page"></section>
+      <section id="page-products" class="page"></section>
+      <section id="page-customers" class="page"></section>
+      <section id="page-purchases" class="page"></section>
+      <section id="page-debts" class="page"></section>
+      <section id="page-expenses" class="page"></section>
+      <section id="page-reports" class="page"></section>
+      <section id="page-backup" class="page"></section>
+      <footer class="footer-note">Admin Toko · Data tersimpan di database online</footer>
+    </main>
+  </div>
+
+  <dialog id="modal" class="modal"><div class="modal-head"><h2 id="modal-title">Form</h2><button id="modal-close" class="icon-btn" aria-label="Tutup">×</button></div><div id="modal-body"></div></dialog>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
