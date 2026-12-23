@@ -219,14 +219,21 @@ function bindGoto() {
 
 async function renderTransactions(channel) {
   const today = dateNow();
-  let tx = await query("transactions", {
-    eq: { channel },
-    order: "transaction_date",
-  });
-  transactions = tx;
-  const total = tx.reduce((a, x) => a + Number(x.total_amount), 0);
+  const tx = await query("transactions", { eq: { channel }, order: "transaction_date" });
+  // Tanggal terbaru di atas; untuk tanggal yang sama, transaksi yang baru dibuat tampil pertama.
+  transactions = tx.sort((a, b) =>
+    String(b.transaction_date || "").localeCompare(String(a.transaction_date || "")) ||
+    String(b.created_at || "").localeCompare(String(a.created_at || ""))
+  );
+  const total = transactions.reduce((a, x) => a + Number(x.total_amount), 0);
   $("#page-" + channel).innerHTML =
-    `${section(`Pembukuan ${channel === "warung" ? "Warung" : "Delivery"}`, "Catatan penjualan harian berdasarkan tanggal", `<button class="btn primary" id="add-transaction">＋ Catat penjualan</button>`)}<div class="grid stats-grid">${stat("Total penjualan", money(total), "Sesuai data yang tampil", "↗")}${stat("Jumlah transaksi", tx.length, "Catatan tersimpan", "▤")}${stat("Total modal", money(tx.reduce((a, x) => a + Number(x.total_cost), 0)), "Modal saat transaksi", "◈")}${stat("Total utang", money(tx.reduce((a, x) => a + Number(x.debt_amount), 0)), "Sisa belum dibayar", "◷", "danger-text")}</div><div class="panel"><div class="toolbar"><label style="margin:0">Tanggal<input id="tx-date-filter" type="date" value="${today}"></label><input id="tx-search" placeholder="Cari nama pelanggan..."/><button class="btn" id="tx-show-all">Tampilkan semua tanggal</button></div><div id="tx-table">${transactionTable(tx)}</div></div>`;
+    `${section(`Pembukuan ${channel === "warung" ? "Warung" : "Delivery"}`, "Setiap tanggal ditampilkan sebagai halaman pembukuan tersendiri. Pilih tanggal untuk membuka arsip.", `<button class="btn primary" id="add-transaction">＋ Catat penjualan</button>`)}
+    <div class="grid stats-grid">${stat("Total penjualan", money(total), "Akumulasi seluruh tanggal", "↗")}${stat("Jumlah transaksi", transactions.length, "Catatan tersimpan", "▤")}${stat("Total modal", money(transactions.reduce((a, x) => a + Number(x.total_cost), 0)), "Modal saat transaksi", "◈")}${stat("Total utang", money(transactions.reduce((a, x) => a + Number(x.debt_amount), 0)), "Sisa belum dibayar", "◷", "danger-text")}</div>
+    <div class="ledger-page panel">
+      <div class="ledger-page-head"><div><span class="eyebrow">HALAMAN PEMBUKUAN HARIAN</span><h2 id="ledger-date-title">Pembukuan ${fmtDate(today)}</h2><p id="ledger-date-subtitle">Transaksi pada tanggal yang dipilih</p></div><div class="ledger-date-controls"><button class="btn" id="tx-prev-date" title="Tanggal sebelumnya">←</button><label class="date-select-label">Pilih tanggal<input id="tx-date-filter" type="date" value="${today}"></label><button class="btn" id="tx-next-date" title="Tanggal berikutnya">→</button></div></div>
+      <div class="toolbar ledger-toolbar"><input id="tx-search" placeholder="Cari nama pelanggan..."/><button class="btn" id="tx-show-all">Lihat semua riwayat</button><span class="pill" id="tx-count">${transactions.filter(x => x.transaction_date === today).length} transaksi</span></div>
+      <div id="tx-table">${transactionTable(transactions.filter(x => x.transaction_date === today))}</div>
+    </div>`;
   $("#add-transaction").onclick = () => transactionForm(channel);
   $("#tx-date-filter").onchange = filterTx;
   $("#tx-search").oninput = filterTx;
@@ -234,8 +241,17 @@ async function renderTransactions(channel) {
     $("#tx-date-filter").value = "";
     filterTx();
   };
+  $("#tx-prev-date").onclick = () => shiftLedgerDate(-1);
+  $("#tx-next-date").onclick = () => shiftLedgerDate(1);
   bindDeleteTx();
   bindEditTx();
+}
+function shiftLedgerDate(delta) {
+  const input = $("#tx-date-filter");
+  const base = input.value ? new Date(`${input.value}T12:00:00`) : new Date(`${dateNow()}T12:00:00`);
+  base.setDate(base.getDate() + delta);
+  input.value = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, "0")}-${String(base.getDate()).padStart(2, "0")}`;
+  filterTx();
 }
 function transactionTable(rows) {
   return table(
@@ -265,6 +281,12 @@ function filterTx() {
     rows = rows.filter((x) =>
       (x.customer_name || "").toLowerCase().includes(s),
     );
+  const title = $("#ledger-date-title");
+  if (title) title.textContent = d ? `Pembukuan ${fmtDate(d)}` : "Seluruh riwayat pembukuan";
+  const subtitle = $("#ledger-date-subtitle");
+  if (subtitle) subtitle.textContent = d ? "Halaman khusus untuk tanggal yang dipilih" : "Menampilkan seluruh tanggal, transaksi terbaru berada di atas";
+  const count = $("#tx-count");
+  if (count) count.textContent = `${rows.length} transaksi`;
   $("#tx-table").innerHTML = transactionTable(rows);
   bindDeleteTx();
   bindEditTx();
