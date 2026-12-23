@@ -189,10 +189,8 @@ async function renderDashboard() {
     delivery = tx
       .filter((x) => x.channel === "delivery")
       .reduce((a, x) => a + Number(x.total_amount), 0);
-  const stockFull = products.reduce((a, p) => a + Number(p.stock_full), 0),
-    stockEmpty = products.reduce((a, p) => a + Number(p.stock_empty), 0);
   $("#page-dashboard").innerHTML =
-    `${section("Ringkasan hari ini", fmtDate(today))}<div class="grid stats-grid">${stat("Penjualan hari ini", money(sales), "Warung + delivery", "↗")}${stat("Keuntungan bersih", money(sales - cost - expense), "Penjualan − modal − pengeluaran", "◈", "")}${stat("Total utang aktif", money(debt), "Sisa tagihan pelanggan", "◷", "danger-text")}${stat("Transaksi hari ini", tx.length, "Jumlah transaksi tersimpan", "▤")}</div><div class="grid two-col"><div class="panel"><div class="panel-head"><div><h2>Ringkasan pembukuan</h2><p>Pemisahan penjualan hari ini</p></div></div><div class="bar-row"><span>Warung</span><div class="bar-track"><div class="bar-fill" style="width:${sales ? (warung / sales) * 100 : 0}%"></div></div><strong>${money(warung)}</strong></div><div class="bar-row"><span>Delivery</span><div class="bar-track"><div class="bar-fill" style="width:${sales ? (delivery / sales) * 100 : 0}%"></div></div><strong>${money(delivery)}</strong></div><div class="muted-box">Pengeluaran hari ini: <strong>${money(expense)}</strong><br>Permintaan belum dikirim: <strong>${req.length}</strong></div></div><div class="panel"><div class="panel-head"><div><h2>Ringkasan stok</h2><p>Jumlah seluruh produk</p></div><button class="btn small" data-goto="products">Lihat stok</button></div><div class="grid" style="grid-template-columns:1fr 1fr"><div class="muted-box"><span class="muted">Stok isi</span><div class="stat-value">${stockFull}</div></div><div class="muted-box"><span class="muted">Stok kosong</span><div class="stat-value">${stockEmpty}</div></div></div></div></div><div class="panel"><div class="panel-head"><div><h2>Transaksi terbaru</h2><p>Catatan transaksi terbaru hari ini</p></div></div>${table(
+    `${section("Ringkasan hari ini", fmtDate(today))}<div class="grid stats-grid">${stat("Penjualan hari ini", money(sales), "Warung + delivery", "↗")}${stat("Keuntungan bersih", money(sales - cost - expense), "Penjualan − modal − pengeluaran", "◈", "")}${stat("Total utang aktif", money(debt), "Sisa tagihan pelanggan", "◷", "danger-text")}</div><div class="grid two-col"><div class="panel"><div class="panel-head"><div><h2>Ringkasan pembukuan</h2><p>Pemisahan penjualan hari ini</p></div></div><div class="bar-row"><span>Warung</span><div class="bar-track"><div class="bar-fill" style="width:${sales ? (warung / sales) * 100 : 0}%"></div></div><strong>${money(warung)}</strong></div><div class="bar-row"><span>Delivery</span><div class="bar-track"><div class="bar-fill" style="width:${sales ? (delivery / sales) * 100 : 0}%"></div></div><strong>${money(delivery)}</strong></div><div class="muted-box">Pengeluaran hari ini: <strong>${money(expense)}</strong><br>Permintaan belum dikirim: <strong>${req.length}</strong></div></div></div><div class="panel"><div class="panel-head"><div><h2>Transaksi terbaru</h2><p>Catatan transaksi terbaru hari ini</p></div></div>${table(
       ["Tanggal", "Pembukuan", "Pelanggan", "Pembayaran", "Total"],
       tx
         .slice(0, 8)
@@ -225,10 +223,12 @@ async function renderTransactions(channel) {
     String(b.transaction_date || "").localeCompare(String(a.transaction_date || "")) ||
     String(b.created_at || "").localeCompare(String(a.created_at || ""))
   );
-  const total = transactions.reduce((a, x) => a + Number(x.total_amount), 0);
+  const dailySales = transactions
+    .filter((x) => x.transaction_date === today)
+    .reduce((a, x) => a + Number(x.total_amount), 0);
   $("#page-" + channel).innerHTML =
     `${section(`Pembukuan ${channel === "warung" ? "Warung" : "Delivery"}`, "Setiap tanggal ditampilkan sebagai halaman pembukuan tersendiri. Pilih tanggal untuk membuka arsip.", `<button class="btn primary" id="add-transaction">＋ Catat penjualan</button>`)}
-    <div class="grid stats-grid">${stat("Total penjualan", money(total), "Akumulasi seluruh tanggal", "↗")}${stat("Jumlah transaksi", transactions.length, "Catatan tersimpan", "▤")}${stat("Total modal", money(transactions.reduce((a, x) => a + Number(x.total_cost), 0)), "Modal saat transaksi", "◈")}${stat("Total utang", money(transactions.reduce((a, x) => a + Number(x.debt_amount), 0)), "Sisa belum dibayar", "◷", "danger-text")}</div>
+    <div class="grid stats-grid">${stat("Perhari (Rp)", money(dailySales), `Penjualan ${fmtDate(today)}`, "↗")}${stat("Total utang", money(transactions.reduce((a, x) => a + Number(x.debt_amount), 0)), "Sisa belum dibayar", "◷", "danger-text")}</div>
     <div class="ledger-page panel">
       <div class="ledger-page-head"><div><span class="eyebrow">HALAMAN PEMBUKUAN HARIAN</span><h2 id="ledger-date-title">Pembukuan ${fmtDate(today)}</h2><p id="ledger-date-subtitle">Transaksi pada tanggal yang dipilih</p></div><div class="ledger-date-controls"><button class="btn" id="tx-prev-date" title="Tanggal sebelumnya">←</button><label class="date-select-label">Pilih tanggal<input id="tx-date-filter" type="date" value="${today}"></label><button class="btn" id="tx-next-date" title="Tanggal berikutnya">→</button></div></div>
       <div class="toolbar ledger-toolbar"><input id="tx-search" placeholder="Cari nama pelanggan..."/><button class="btn" id="tx-show-all">Lihat semua riwayat</button><span class="pill" id="tx-count">${transactions.filter(x => x.transaction_date === today).length} transaksi</span></div>
@@ -260,6 +260,7 @@ function transactionTable(rows) {
       "Pelanggan",
       "Rincian",
       "Pembayaran",
+      "Catatan",
       "Total",
       "Sisa utang",
       "Aksi",
@@ -267,7 +268,7 @@ function transactionTable(rows) {
     rows
       .map(
         (t) =>
-          `<tr><td>${fmtDate(t.transaction_date)}</td><td>${esc(t.customer_name || "Umum")}</td><td>${esc(t.item_summary || "-")}</td><td>${paymentPill(t.payment_method)}</td><td><strong>${money(t.total_amount)}</strong></td><td class="${Number(t.debt_amount) > 0 ? "danger-text" : ""}">${money(t.debt_amount)}</td><td><button class="btn small" data-edit-tx="${t.id}">Edit</button> <button class="btn small danger" data-delete-tx="${t.id}">Hapus</button></td></tr>`,
+          `<tr><td>${fmtDate(t.transaction_date)}</td><td>${esc(t.customer_name || "Umum")}</td><td>${esc(t.item_summary || "-")}</td><td>${paymentPill(t.payment_method)}</td><td>${esc(t.note || "-")}</td><td><strong>${money(t.total_amount)}</strong></td><td class="${Number(t.debt_amount) > 0 ? "danger-text" : ""}">${money(t.debt_amount)}</td><td><button class="btn small" data-edit-tx="${t.id}">Edit</button> <button class="btn small danger" data-delete-tx="${t.id}">Hapus</button></td></tr>`,
       )
       .join(""),
   );
