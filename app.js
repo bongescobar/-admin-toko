@@ -217,11 +217,16 @@ function bindGoto() {
 
 async function renderTransactions(channel) {
   const today = dateNow();
-  const tx = await query("transactions", { eq: { channel }, order: "transaction_date" });
+  const tx = await query("transactions", {
+    eq: { channel },
+    order: "transaction_date",
+  });
   // Tanggal terbaru di atas; untuk tanggal yang sama, transaksi yang baru dibuat tampil pertama.
-  transactions = tx.sort((a, b) =>
-    String(b.transaction_date || "").localeCompare(String(a.transaction_date || "")) ||
-    String(b.created_at || "").localeCompare(String(a.created_at || ""))
+  transactions = tx.sort(
+    (a, b) =>
+      String(b.transaction_date || "").localeCompare(
+        String(a.transaction_date || ""),
+      ) || String(b.created_at || "").localeCompare(String(a.created_at || "")),
   );
   const dailySales = transactions
     .filter((x) => x.transaction_date === today)
@@ -231,8 +236,8 @@ async function renderTransactions(channel) {
     <div class="grid stats-grid">${stat("Perhari (Rp)", money(dailySales), `Penjualan ${fmtDate(today)}`, "↗")}${stat("Total utang", money(transactions.reduce((a, x) => a + Number(x.debt_amount), 0)), "Sisa belum dibayar", "◷", "danger-text")}</div>
     <div class="ledger-page panel">
       <div class="ledger-page-head"><div><span class="eyebrow">HALAMAN PEMBUKUAN HARIAN</span><h2 id="ledger-date-title">Pembukuan ${fmtDate(today)}</h2><p id="ledger-date-subtitle">Transaksi pada tanggal yang dipilih</p></div><div class="ledger-date-controls"><button class="btn" id="tx-prev-date" title="Tanggal sebelumnya">←</button><label class="date-select-label">Pilih tanggal<input id="tx-date-filter" type="date" value="${today}"></label><button class="btn" id="tx-next-date" title="Tanggal berikutnya">→</button></div></div>
-      <div class="toolbar ledger-toolbar"><input id="tx-search" placeholder="Cari nama pelanggan..."/><button class="btn" id="tx-show-all">Lihat semua riwayat</button><span class="pill" id="tx-count">${transactions.filter(x => x.transaction_date === today).length} transaksi</span></div>
-      <div id="tx-table">${transactionTable(transactions.filter(x => x.transaction_date === today))}</div>
+      <div class="toolbar ledger-toolbar"><input id="tx-search" placeholder="Cari nama pelanggan..."/><button class="btn" id="tx-show-all">Lihat semua riwayat</button><span class="pill" id="tx-count">${transactions.filter((x) => x.transaction_date === today).length} transaksi</span></div>
+      <div id="tx-table">${transactionTable(transactions.filter((x) => x.transaction_date === today))}</div>
     </div>`;
   $("#add-transaction").onclick = () => transactionForm(channel);
   $("#tx-date-filter").onchange = filterTx;
@@ -248,7 +253,9 @@ async function renderTransactions(channel) {
 }
 function shiftLedgerDate(delta) {
   const input = $("#tx-date-filter");
-  const base = input.value ? new Date(`${input.value}T12:00:00`) : new Date(`${dateNow()}T12:00:00`);
+  const base = input.value
+    ? new Date(`${input.value}T12:00:00`)
+    : new Date(`${dateNow()}T12:00:00`);
   base.setDate(base.getDate() + delta);
   input.value = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, "0")}-${String(base.getDate()).padStart(2, "0")}`;
   filterTx();
@@ -283,9 +290,15 @@ function filterTx() {
       (x.customer_name || "").toLowerCase().includes(s),
     );
   const title = $("#ledger-date-title");
-  if (title) title.textContent = d ? `Pembukuan ${fmtDate(d)}` : "Seluruh riwayat pembukuan";
+  if (title)
+    title.textContent = d
+      ? `Pembukuan ${fmtDate(d)}`
+      : "Seluruh riwayat pembukuan";
   const subtitle = $("#ledger-date-subtitle");
-  if (subtitle) subtitle.textContent = d ? "Halaman khusus untuk tanggal yang dipilih" : "Menampilkan seluruh tanggal, transaksi terbaru berada di atas";
+  if (subtitle)
+    subtitle.textContent = d
+      ? "Halaman khusus untuk tanggal yang dipilih"
+      : "Menampilkan seluruh tanggal, transaksi terbaru berada di atas";
   const count = $("#tx-count");
   if (count) count.textContent = `${rows.length} transaksi`;
   $("#tx-table").innerHTML = transactionTable(rows);
@@ -968,11 +981,14 @@ $("#login-form").onsubmit = async (e) => {
     });
     if (error) throw error;
     if (!data?.session) {
-      errorBox.textContent = "Login belum menghasilkan sesi. Silakan coba kembali.";
+      errorBox.textContent =
+        "Login belum menghasilkan sesi. Silakan coba kembali.";
     }
   } catch (error) {
     console.error("Login Supabase gagal:", error);
-    errorBox.textContent = error?.message || "Login gagal. Periksa koneksi internet dan konfigurasi Supabase.";
+    errorBox.textContent =
+      error?.message ||
+      "Login gagal. Periksa koneksi internet dan konfigurasi Supabase.";
   } finally {
     submitButton.disabled = false;
     submitButton.textContent = "Masuk";
